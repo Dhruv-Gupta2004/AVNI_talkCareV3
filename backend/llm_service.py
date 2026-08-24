@@ -40,7 +40,7 @@ if not GROQ_API_KEY:
 # The Groq model to use.
 # "llama-3.1-8b-instant" = very fast, good quality, free tier friendly.
 # Change to "llama-3.3-70b-versatile" for smarter but slower responses.
-LLM_MODEL = "llama-3.3-70b-versatile"
+LLM_MODEL = "openai/gpt-oss-120b"
 
 # Create the async Groq client. "Async" means it works with Python's async/await
 # system so it doesn't block the server while waiting for a response.
