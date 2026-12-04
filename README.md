@@ -1,5 +1,230 @@
 #  AVNI: Animated Vector Neural Interface
 
+## Windows startup guide (verified in this folder)
+
+This is a local web application: React/Vite on port 5173 and FastAPI on
+port 8000. No database, Docker container, GPU, or local AI model is required.
+Live replies require internet access and working Groq and Cartesia accounts.
+
+### 1. Open the project
+
+Open two PowerShell terminals. In each terminal, run:
+
+```powershell
+cd "C:\Users\dhrub\Desktop\All project\AVNI_talkCareV3"
+```
+
+Python 3.13.12 and Node.js 24.11.1 were found on this machine. The existing
+`backend\venv` works and frontend dependencies are installed. You can skip
+step 2 on this machine unless dependencies need reinstalling.
+
+### 2. Install dependencies (first setup only)
+
+Use Python 3.10+ and a Node version supported by Vite 7. The installed
+Node 24.11.1 successfully built this project. Node 18 is not supported by
+this project's Vite version.
+
+```powershell
+# Only create the environment if backend\venv does not already exist:
+python -m venv backend\venv
+.\backend\venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+cd frontend
+npm.cmd ci
+cd ..
+```
+
+The backend commands use its Python executable directly, so PowerShell
+activation and execution-policy changes are unnecessary. Use `npm.cmd` if
+PowerShell blocks `npm.ps1`. Run npm commands inside `frontend`, since the
+project root has no package.json.
+
+### 3. Configure live API access
+
+Edit `backend\.env` locally. If it does not exist, copy `backend\.env.example`
+to `backend\.env` first. Do not overwrite an existing .env with the example.
+
+```dotenv
+GROQ_API_KEY=your_valid_groq_key
+CARTESIA_API_KEY=your_valid_cartesia_key
+```
+
+`CARTESIA_VOICE_ID` is optional; the code supplies a default voice.
+After replacing the Groq key, live verification passed: Groq generated a
+reply, Cartesia generated audio and phoneme timestamps, and the backend
+WebSocket delivered a sentence payload followed by the completion signal.
+Never paste keys into chat or commit them. Restart the backend after editing .env.
+
+### 4. Start the backend (terminal 1)
+
+From the project folder, run the short backend command:
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -X utf8 main.py
+```
+
+If your terminal is already inside `backend`, run only the second line.
+`main.py` starts Uvicorn on port 8000 with automatic reload.
+
+Keep the terminal open. Visit <http://127.0.0.1:8000/> and confirm the
+response contains `"status":"ok"`. This confirms the server is running;
+it does not validate the API keys.
+
+For a prerecorded demonstration without API access, use this command
+instead of the live backend command:
+
+```powershell
+.\venv\Scripts\python.exe -X utf8 main_dummy.py
+```
+
+Run the demo command from the `backend` folder as well.
+
+Demo mode plays the same saved introduction for every submitted message.
+It tests audio and animation, but does not generate answers.
+Only one backend can occupy port 8000 at a time.
+
+### 5. Start the frontend (terminal 2)
+
+Use a separate terminal opened in the project folder:
+
+```powershell
+cd frontend
+npm.cmd run dev -- --configLoader runner --host 127.0.0.1 --port 5173 --strictPort
+```
+
+The runner config loader worked in the restricted environment used for this
+inspection, where the default config loader encountered a parent-directory
+access error. Open <http://127.0.0.1:5173/> and keep both terminals open.
+
+### 6. Try the application and stop it
+
+Type `Hello` and click Send. Allow audio playback if the browser requests it.
+For voice input, click **Use microphone**, allow microphone access, speak,
+then click **Stop & send**. Avni transcribes the recording and replies with
+speech and animation. Choose English or Hindi in the language selector.
+The standard path uses the browser's microphone recorder and Groq Whisper
+through the new `POST /transcribe` backend route. Recordings are sent to Groq
+for transcription using your existing key; they are not saved to disk by the app.
+Clips stop automatically after 45 seconds. Browser SpeechRecognition is a
+fallback when recording is unavailable. Typed chat remains available if neither
+microphone API is supported.
+
+**After this UI/voice update, stop and restart the live backend** using step 4
+so it loads the transcription route. Then refresh the frontend with Ctrl+F5.
+No new dependency installation is needed for this update. Use `main.py` for
+microphone transcription; the prerecorded demo backend has no transcription route.
+If access is denied, allow the microphone in the browser's site settings and
+Windows Settings > Privacy & security > Microphone, then retry. If Avni's audio
+is blocked, click **Enable audio**. Use the sound control to mute or unmute.
+
+Press Ctrl+C in each terminal to stop the application. To restart, rerun
+`.\venv\Scripts\python.exe -X utf8 main.py` in the backend terminal and the
+`npm.cmd run dev` command with its flags from step 5 in the frontend terminal.
+If a port is occupied, stop the previous server first.
+If the frontend reports a disconnected backend, start the backend; it reconnects
+automatically. An interrupted request must be sent again.
+
+### Folder and file map
+
+| Location | Purpose |
+| --- | --- |
+| `backend/main.py` | Main live backend: health check and `/ws` chat pipeline. |
+| `backend/speech_routes.py` | Recorded audio transcription through Groq Whisper, with format and size checks. |
+| `backend/llm_service.py` | Streams JSON sentences from Groq; current model is `openai/gpt-oss-120b`. |
+| `backend/tts_service.py` | Cartesia `sonic-3` audio generation and phoneme timing. |
+| `backend/llm_prompts.py` | Character instructions, emotions, and poses. |
+| `backend/main_dummy.py` | Prerecorded demo backend; no API keys needed. |
+| `backend/main2.py` | Alternative logging prototype; not the recommended entry point. |
+| `backend/ProjectDetail.json`, `backend/data.json` | Saved speech/audio/phoneme payloads, not database files. |
+| `backend/.env`, `.env.example`, `requirements.txt` | Local secrets, safe example, and backend dependencies. |
+| `backend/venv`, `backend/__pycache__` | Installed Python packages and generated Python cache. |
+| `frontend/src/App.jsx`, `main.jsx`, `ChatStore.jsx` | Application layout, entry point, and context. |
+| `frontend/src/chat`, `websockets` | Message input, server response handling, WebSocket client. |
+| `frontend/src/VoiceInput` | Microphone recording, transcription upload, and browser speech-recognition fallback. |
+| `frontend/src/components` | Shared interface icons. |
+| `frontend/src/renderer` | Audio queue, phoneme timing, and mouth-shape mappings. |
+| `frontend/src/Character` | Inline SVG character artwork and its CSS. |
+| `frontend/src/index.css`, `assets`, `public`, `index.html` | Global styles, starter assets, and HTML entry point. |
+| `frontend/package.json`, `package-lock.json` | Frontend scripts and dependency lock. |
+| `frontend/vite.config.js`, `eslint.config.js` | Development/build and lint configuration. |
+| `frontend/node_modules`, `frontend/dist` | Installed packages and generated production build. |
+| `frontend/tests`, `backend/tests` | Voice, audio, connection, and transcription regression checks. |
+| `frontend/scripts/check-ui.mjs`, `frontend/test-results` | Local browser smoke checks and ignored screenshots. |
+| `.git`, `.gitignore`, `.gitattributes` | Version history, ignored files, and line-ending rules. |
+| `.vscode`, `.editorconfig` | Editor settings and formatting rules. |
+| Root `package-lock.json` | Empty legacy lockfile; does not provide root npm scripts. |
+
+### Recovering a stalled reply
+
+An open connection does not prove an AI/speech request is progressing. The
+interface now shows the current AI or speech stage and offers **Cancel reply**.
+**New conversation** can also cancel an in-progress reply. If no response or
+stage progress arrives for 25 seconds, the frontend unlocks the controls and
+replaces the connection automatically. It does not resend the cancelled request.
+Provider requests have short network timeouts and no automatic SDK retries;
+backend AI and speech stages have 15-second limits and the complete reply has
+a 60-second limit. Provider streams are closed after use or cancellation.
+
+If an older browser tab is still stuck after an update, refresh with **Ctrl+F5**.
+Runtime logs are saved in `.runtime/` when using the launcher. The live-browser
+check `node scripts/check-live-ui.mjs` (from `frontend`) tests the actual running
+app on port 5173, including two real replies and complete queued audio playback.
+It uses external AI/TTS services with generic prompts. The regular browser
+regression test uses fixtures, including intentional stalls and recovery.
+
+### Known prototype limitations
+
+Conversation history is kept in browser memory for the current session and
+the last 20 completed history messages are sent with each new request. New
+conversation clears it. Describe yourself sends a natural introduction request
+that works with the main live backend. Refreshing the page clears the conversation.
+Automatic reconnection does not resend messages, to avoid duplicate replies.
+Live transcription was tested using a newly synthesized generic greeting,
+followed by a generated spoken answer. Browser voice flows were tested with
+fixtures; your physical microphone and speaker permissions need checking in step 6.
+
+### Regression checks
+
+For the full saved audit from the project root, run:
+
+```powershell
+.\backend\venv\Scripts\python.exe -X utf8 scripts/verify_system.py --checks
+```
+
+Step results are saved in `verification/report.json`; command output is in
+`verification/logs/`. Source checkpoints are saved as local ZIP files in
+`verification/checkpoints/`, with SHA-256 manifests and API keys excluded.
+These archives do not change Git history or overwrite the working files.
+
+To start both servers in the background with runtime logs:
+
+```powershell
+.\scripts\start-system.ps1
+```
+
+To stop the servers started by that launcher:
+
+```powershell
+.\scripts\start-system.ps1 -Stop
+```
+
+The launcher stores process identities in `.runtime/servers.json` and checks
+their start times before stopping them. It refuses to take over occupied ports.
+The two-terminal startup commands above remain available. Stop existing
+terminal servers before switching to the launcher.
+
+From `frontend`, run `npm.cmd test`, `npm.cmd run lint`, and
+`npm.cmd run build -- --configLoader runner`. From `backend`, run
+`.\venv\Scripts\python.exe -m unittest discover -s tests -v`.
+For browser checks, start a frontend server on port 5174 and run
+`npm.cmd run test:browser` from another frontend terminal. This uses installed
+Chrome or Edge and simulated speech/network responses without API charges.
+Set `AVNI_TEST_URL` to override the preview address or `AVNI_BROWSER` to choose
+the browser executable. Screenshots are written to ignored `frontend/test-results`.
+
+The original project overview follows. Where setup details differ, use this
+Windows guide and the actual source files.
+
 > A real-time animated AI character that listens, thinks, and speaks with natural emotions and gestures.
 
 ![Status](https://img.shields.io/badge/status-stable-green) ![License](https://img.shields.io/badge/license-MIT-blue)
@@ -54,57 +279,25 @@ While the frontend **plays sentence 1**, the backend is already:
 
 ## 🚀 Quick Start
 
-### Prerequisites
-- **Python 3.10+** (backend)
-- **Node.js 18+** (frontend)
-- **Groq API Key** (free: https://console.groq.com)
-- **Cartesia API Key** 
+After completing the first-time setup above, open two PowerShell terminals
+in the project folder.
 
-### 1. Backend Setup
+**Terminal 1 — backend:**
 
-```bash
+```powershell
 cd backend
-
-# Create a virtual environment
-python -m venv venv
-
-# Activate it
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-
-# Install dependencies
-pip install fastapi uvicorn python-dotenv groq cartesia
-
-# Create .env file with your API keys
-cat > .env << EOF
-GROQ_API_KEY=your_groq_key_here
-CARTESIA_API_KEY=your_cartesia_key_here
-EOF
-
-# Start the server
-python main.py
+.\venv\Scripts\python.exe -X utf8 main.py
 ```
 
-The backend runs on `http://localhost:8000`
+**Terminal 2 — frontend:**
 
-### 2. Frontend Setup
-
-```bash
+```powershell
 cd frontend
-
-# Install dependencies
-npm install
-
-# Start the development server
-npm run dev
+npm.cmd run dev -- --configLoader runner --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-The frontend runs on `http://localhost:5173`
-
-### 3. Open in Browser
-Visit `http://localhost:5173` and start chatting!
+Open <http://127.0.0.1:5173/>. Backend health is available at
+<http://127.0.0.1:8000/>. Keep both terminals open; Ctrl+C stops each server.
 
 ## 📁 Project Structure
 
@@ -280,18 +473,15 @@ The character remembers previous messages in the conversation and can reference 
 - **Audio not playing**: Check browser audio permissions
 
 ### Common fixes:
-```bash
-# Clear frontend cache
-rm -rf frontend/node_modules
-npm install
 
-# Restart backend fresh
-ctrl+c
-python main.py
+Stop the backend with Ctrl+C, then restart it from the `backend` folder:
 
-# Check environment variables
-cat backend/.env
+```powershell
+.\venv\Scripts\python.exe -X utf8 main.py
 ```
+
+Refresh the browser with Ctrl+F5. If dependencies need reinstalling, follow
+step 2 of the Windows startup guide. Check API keys locally in `backend/.env`.
 
 ## 🔐 Security Notes
 

@@ -1,0 +1,76 @@
+{
+  "body": "avni.\nA voice. A little personality. A conversation.\nConnected\n\nA LITTLE CONNECTION, ANYTIME\n\nLet’s talk.\n\nA thought, a question, or just a hello.\nAvni is here to keep you company.\n\nYou\n\nIntroduce yourself as Avni. Explain what your name stands for and what I can do with you, in three short conversational sentences.\n\nAvni\n\nHey there, I'm Avni! My name stands for Animated Vector Neural Interface. You can chat with me, ask questions, or just hang out.\n\nYou\n\nSay hello again in exactly one short sentence.\n\nAvni\n\nHey again!\n\nDescribe yourself\nUse microphone\nVoice input language\nEnglish (India)\nEnglish (US)\nHindi\n\nSpeak, then stop to send. Audio is transcribed by Groq.\n\nYour message\n\nEnter to send · Shift + Enter for a new line\n\nYOUR ANIMATED COMPANION\nSound on\n\nMeet your everyday companion\n\nA little more human.\nReady when you are\n\nGood conversations don’t need a script.\n\nMade for a more natural conversation.\nBest with sound on",
+  "packets": [
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "sentence",
+      "text": "Hey there, I'm Avni!",
+      "audio": true
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "sentence",
+      "text": "My name stands for Animated Vector Neural Interface.",
+      "audio": true
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "sentence",
+      "text": "You can chat with me, ask questions, or just hang out.",
+      "audio": true
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "done",
+      "audio": false
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "sentence",
+      "text": "Hey again!",
+      "audio": true
+    },
+    {
+      "type": "status",
+      "audio": false
+    },
+    {
+      "type": "done",
+      "audio": false
+    }
+  ],
+  "audioStarts": 4,
+  "exceptions": [],
+  "failure": null
+}

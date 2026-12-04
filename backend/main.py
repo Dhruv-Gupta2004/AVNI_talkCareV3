@@ -47,6 +47,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from speech_routes import router as speech_router
 
 # Import the two pipeline stages we built
 from llm_service import generate_response  # async generator → sentence dicts
@@ -59,6 +60,7 @@ load_dotenv()
 # FastAPI is our web framework. It handles both HTTP routes and WebSocket
 # connections using the same event loop.
 app = FastAPI(title="2D Character Backend")
+app.include_router(speech_router)
 
 # CORS = Cross-Origin Resource Sharing.
 # Browsers block JavaScript from calling a server on a different origin
@@ -80,6 +82,38 @@ executor = ThreadPoolExecutor(max_workers=4)
 
 
 # ─── WEBSOCKET ENDPOINT ───────────────────────────────────────────────────────
+
+
+LLM_TIMEOUT_SECONDS = 15
+TTS_TIMEOUT_SECONDS = 15
+REQUEST_TIMEOUT_SECONDS = 60
+
+
+async def _stream_response(websocket, user_text, history):
+    response = generate_response(user_text, history)
+    try:
+        while True:
+            await _send(websocket, {"type": "status", "stage": "thinking"})
+            try:
+                sentence = await asyncio.wait_for(anext(response), LLM_TIMEOUT_SECONDS)
+            except StopAsyncIteration:
+                break
+            except asyncio.TimeoutError as exc:
+                raise RuntimeError("The AI service did not respond in time. Please try again.") from exc
+            await _send(websocket, {"type": "status", "stage": "speech"})
+            print("[PIPELINE] Preparing speech", flush=True)
+            loop = asyncio.get_running_loop()
+            try:
+                payload = await asyncio.wait_for(
+                    loop.run_in_executor(executor, synthesize_sentence, sentence),
+                    TTS_TIMEOUT_SECONDS,
+                )
+            except asyncio.TimeoutError as exc:
+                raise RuntimeError("The speech service did not respond in time. Please try again.") from exc
+            await _send(websocket, {**payload, "type": "sentence"})
+    finally:
+        await response.aclose()
+    await _send(websocket, {"type": "done"})
 
 
 @app.websocket("/ws")
@@ -158,6 +192,12 @@ async def websocket_endpoint(websocket: WebSocket):
                 continue
 
             # Extract the user's text. .strip() removes leading/trailing whitespace.
+            if not isinstance(message, dict):
+                await _send(websocket, {"type": "error", "message": "Message must be a JSON object"})
+                continue
+            if not isinstance(message.get("text", ""), str):
+                await _send(websocket, {"type": "error", "message": "Message text must be a string"})
+                continue
             user_text = message.get("text", "").strip()
             if not user_text:
                 await _send(websocket, {"type": "error", "message": "Empty message"})
@@ -166,56 +206,27 @@ async def websocket_endpoint(websocket: WebSocket):
             # Extract optional conversation history for multi-turn memory.
             # If not provided, defaults to empty list → single-turn conversation.
             history = message.get("history", [])
+            if len(user_text) > 4000:
+                await _send(websocket, {"type": "error", "message": "Message must be 4000 characters or fewer"})
+                continue
+            if not isinstance(history, list) or len(history) > 20 or any(
+                not isinstance(turn, dict)
+                or turn.get("role") not in ("user", "assistant")
+                or not isinstance(turn.get("content"), str)
+                or len(turn["content"]) > 16000
+                for turn in history
+            ):
+                await _send(websocket, {"type": "error", "message": "History must contain at most 20 user/assistant text messages"})
+                continue
 
             print(f"📨 [WS] Message from {client_info}: {user_text!r}")
 
             # ── PIPELINE: LLM → TTS → FRONTEND ───────────────────────────
 
             try:
-                # Stage 1: Stream sentence dicts from the LLM.
-                #
-                # generate_response() is an ASYNC GENERATOR.
-                # "async for" means: wait for each yielded value asynchronously.
-                # Each iteration gives us one sentence dict as soon as the LLM
-                # finishes writing that sentence — we don't wait for all of them.
-                async for sentence_data in generate_response(user_text, history):
-                    # sentence_data at this point:
-                    # {"text": "Hey there!", "emotion": "happy", "pose": "wave"}
-
-                    # Stage 2: Convert sentence to audio + phonemes via Cartesia.
-                    #
-                    # synthesize_sentence() is BLOCKING — it waits for Cartesia.
-                    # We run it in a background thread using run_in_executor() so
-                    # it doesn't freeze the async event loop.
-                    #
-                    # asyncio.get_event_loop() gets the currently running event loop.
-                    # run_in_executor(executor, fn, arg) calls fn(arg) in a thread
-                    # and returns an awaitable — so we can await it like any async call.
-                    loop = asyncio.get_event_loop()
-                    payload = await loop.run_in_executor(
-                        executor,  # Thread pool to use
-                        synthesize_sentence,  # The blocking function
-                        sentence_data,  # Its single argument
-                    )
-                    # payload at this point:
-                    # {
-                    #   "text": "Hey there!", "emotion": "happy", "pose": "wave",
-                    #   "audio_base64": "...", "sample_rate": 44100,
-                    #   "phonemes": [{"phoneme": "HH", "start": 0.0, "end": 0.07}, ...]
-                    # }
-
-                    # Stage 3: Tag the payload with its type and send to frontend.
-                    # The frontend checks message["type"] to know how to handle it.
-                    payload["type"] = "sentence"
-                    await _send(websocket, payload)
-                    print(f"📤 [WS] Sent: {sentence_data['text']!r}")
-
-                # All sentences have been sent. Tell the frontend we're done.
-                # The frontend uses this signal to stop its "thinking" indicator
-                # and know no more sentences are coming for this response.
-                await _send(websocket, {"type": "done"})
-                print(f"✅ [WS] Response complete for: {user_text!r}")
-
+                await asyncio.wait_for(_stream_response(websocket, user_text, history), REQUEST_TIMEOUT_SECONDS)
+            except asyncio.TimeoutError:
+                await _send(websocket, {"type": "error", "message": "The reply took too long. Please try again."})
             except Exception as e:
                 # Something broke in the LLM or TTS — log it and tell the frontend.
                 # We don't crash the server — we continue listening for new messages.

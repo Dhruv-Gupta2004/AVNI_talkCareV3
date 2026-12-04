@@ -3,6 +3,7 @@ import json
 import os
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -69,7 +70,7 @@ async def websocket_endpoint(websocket: WebSocket):
             if "!describeYourself" in user_text:
                 print("📁 Triggered: describeYourself")
                 try:
-                    with open("projectDetail.json", "r", encoding="utf-8") as f:
+                    with Path(__file__).with_name("ProjectDetail.json").open(encoding="utf-8") as f:
                         payloads = json.load(f)
                     
                     for p in payloads:
@@ -104,4 +105,4 @@ async def websocket_endpoint(websocket: WebSocket):
 # ─── STARTUP ───
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main2:app", host="127.0.0.1", port=8000, reload=True)

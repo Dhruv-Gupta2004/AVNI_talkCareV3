@@ -58,3 +58,10 @@ lerna-debug.log*
 *.pid.lock
 *.out
 *.err
+
+# Local verification archives, logs, and running service state
+verification/checkpoints/
+verification/logs/
+verification/report.lock
+.runtime/
+**/debug_logs/

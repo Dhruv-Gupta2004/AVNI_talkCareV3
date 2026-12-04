@@ -1,98 +1,75 @@
 import { useState, useRef, useEffect } from "react";
+import Icon from "../components/Icon";
+import { createSpeechController } from "./speechController";
+import { createRecordingController } from "./recordingController";
 
-export const VoiceInput = ({ setChatInput, handleSend }) => {
-    const [listening, setListening] = useState(false);
-    const [text, setText] = useState("");
-    const recognitionRef = useRef(null);
-    const transcriptRef = useRef("");
-    const isListeningRef = useRef(false); // source of truth for onend guard
-    const setChatInputRef = useRef(setChatInput);
-    const handleSendRef = useRef(handleSend);
+export default function VoiceInput({ disabled, setChatInput, handleSend, onVoiceStart, onListeningChange, onError }) {
+  const [state, setState] = useState("idle");
+  const [language, setLanguage] = useState("en-IN");
+  const controllerRef = useRef(null);
+  const callbacksRef = useRef({ setChatInput, handleSend, onListeningChange, onError });
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const canRecord = !!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia;
+  const supported = (canRecord || !!Recognition) && window.isSecureContext;
+  const active = state !== "idle";
 
-    // Keep callback refs up to date on every render
-    useEffect(() => {
-        setChatInputRef.current = setChatInput;
-        handleSendRef.current = handleSend;
-    });
+  useEffect(() => {
+    callbacksRef.current = { setChatInput, handleSend, onListeningChange, onError };
+  }, [setChatInput, handleSend, onListeningChange, onError]);
 
-    useEffect(() => {
-        const SpeechRecognition =
-            window.SpeechRecognition || window.webkitSpeechRecognition;
-
-        if (!SpeechRecognition) {
-            console.warn("Speech Recognition not supported in this browser.");
-            return;
-        }
-
-        const recognition = new SpeechRecognition();
-        recognition.continuous = true;
-        recognition.interimResults = false;
-        recognition.lang = "en-US";
-
-        recognition.onresult = (event) => {
-            const transcript = Array.from(event.results)
-                .map(result => result[0].transcript)
-                .join(" ");
-
-            transcriptRef.current = transcript;
-            setText(transcript);
-            console.log("Recognized so far:", transcript);
-        };
-
-        recognition.onend = () => {
-            // If user is still listening, restart recognition (browser ended the segment)
-            if (isListeningRef.current) {
-                recognition.start(); // restart to keep listening
-                return;
-            }
-
-            // User clicked stop — now actually send
-            setListening(false);
-            if (transcriptRef.current) {
-                setChatInputRef.current(transcriptRef.current);
-                handleSendRef.current(transcriptRef.current);
-                transcriptRef.current = "";
-            }
-        };
-
-        recognition.onerror = (event) => {
-            console.error("Speech recognition error:", event.error);
-            isListeningRef.current = false;
-            setListening(false);
-        };
-
-        recognitionRef.current = recognition;
-    }, []);
-
-    const handleListen = () => {
-        const recognition = recognitionRef.current;
-        if (!recognition) return;
-
-        if (!isListeningRef.current) {
-            setText("");
-            transcriptRef.current = "";
-            isListeningRef.current = true;
-            setListening(true);
-            recognition.start();
-        } else {
-            isListeningRef.current = false; // signal onend to not restart
-            recognition.stop();
-        }
+  useEffect(() => {
+    if (!supported) return;
+    const callbacks = {
+      onState: (next) => {
+        setState(next);
+        callbacksRef.current.onListeningChange(next !== "idle");
+      },
+      onTranscript: (text) => callbacksRef.current.setChatInput(text),
+      onSubmit: (text) => callbacksRef.current.handleSend(text),
+      onError: (message) => callbacksRef.current.onError(message),
     };
-    const handleSelfDescribe = () => {
-        setText("!describeYourself");
-        handleSendRef.current("!describeYourself");
-    };
+    const controller = canRecord ? createRecordingController({ ...callbacks, mediaDevices: navigator.mediaDevices, Recorder: window.MediaRecorder }) : createSpeechController({ ...callbacks, Recognition });
+    controllerRef.current = controller;
+    return () => controller.dispose();
+  }, [Recognition, supported, canRecord]);
 
-    return (
-        <div style={{display:"flex",flexDirection:"column" ,justifyContent:"center", alignItems:"center"}}>
-            <button onClick={handleListen}>
-                {listening ? "Stop Voice Input" : "Start Voice Input"}
-            </button>
-            <p>Output: {text}</p>
-            <button onClick={handleSelfDescribe}>Descibe YourSelf</button>
-        </div>
-    );
-};
+  useEffect(() => {
+    if (disabled) controllerRef.current?.cancel();
+  }, [disabled]);
 
-export default VoiceInput;
+  function toggle() {
+    if (active) controllerRef.current?.stop();
+    else {
+      onVoiceStart();
+      controllerRef.current?.start(language);
+    }
+  }
+
+  return (
+    <div className="voice-controls">
+      <div className="voice-controls-row">
+        <button type="button" className={`voice-button ${active ? "is-listening" : ""}`} onClick={toggle}
+          disabled={!supported || disabled || state === "processing"} aria-pressed={active}>
+          <Icon name={active ? "stop" : "mic"} size={18} />
+          {state === "starting" ? "Starting microphone…" : state === "processing" ? "Finishing…" : active ? "Stop & send" : "Use microphone"}
+        </button>
+        <label className="language-control">
+          <span className="sr-only">Voice input language</span>
+          <select value={language} onChange={(event) => setLanguage(event.target.value)} disabled={active || disabled}>
+            <option value="en-IN">English (India)</option>
+            <option value="en-US">English (US)</option>
+            <option value="hi-IN">Hindi</option>
+          </select>
+        </label>
+        {active && <button type="button" className="icon-button" aria-label="Cancel voice input" onClick={() => controllerRef.current?.cancel()}><Icon name="close" size={17} /></button>}
+      </div>
+      <p className={`voice-hint ${active ? "active-hint" : ""}`} aria-live="polite">
+        {!supported ? "Voice recognition is unavailable in this browser. You can still type below." :
+          state === "starting" ? "Allow microphone access if your browser asks." :
+          state === "processing" ? "Turning your voice into a message…" :
+          active ? (canRecord ? "Recording… click Stop & send when you’re done." : "Listening… pause to send, or click Stop & send.") :
+          canRecord ? "Speak, then stop to send. Audio is transcribed by Groq." : "Speak naturally. Your words appear below before sending."}
+      </p>
+    </div>
+  );
+}

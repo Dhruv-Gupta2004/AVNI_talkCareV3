@@ -1,0 +1,523 @@
+{
+  "steps": [
+    {
+      "time_utc": "2026-12-02T12:04:32.526272+00:00",
+      "step": "01_before_audit",
+      "status": "saved",
+      "details": {
+        "archive": "verification/checkpoints/01_before_audit.zip",
+        "files": 47,
+        "sha256": "3140384b9af3a649c1689f3244c93122b5c3abbde7e0f276429ddb50e855d677",
+        "secrets_excluded": true
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:05:56.906940+00:00",
+      "step": "02_regression_reproduction",
+      "status": "confirmed",
+      "details": "New tests reproduced two recording cancellation races, malformed WebSocket message recovery failure, non-object LLM parsing failure, and inconsistent prompt/emotion mappings."
+    },
+    {
+      "time_utc": "2026-12-02T12:05:59.462050+00:00",
+      "step": "02_reproduced_edge_cases",
+      "status": "saved",
+      "details": {
+        "archive": "verification/checkpoints/02_reproduced_edge_cases.zip",
+        "files": 48,
+        "sha256": "7917462f83b71120afa92440d546ddfee77b0ff7d9893593366401838bae6345",
+        "secrets_excluded": true
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:07:40.741665+00:00",
+      "step": "03_edge_case_fixes",
+      "status": "saved",
+      "details": {
+        "archive": "verification/checkpoints/03_edge_case_fixes.zip",
+        "files": 48,
+        "sha256": "9f704eeb172773f9e2bd804d233993aed2b1a78b9cad747e597fbb7e491f5822",
+        "secrets_excluded": true
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:07:41.710882+00:00",
+      "step": "python_dependencies",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/python_dependencies.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:07:43.374046+00:00",
+      "step": "backend_tests",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/backend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:07:43.587527+00:00",
+      "step": "frontend_tests",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:07:44.597142+00:00",
+      "step": "frontend_lint",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_lint.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:07:46.143308+00:00",
+      "step": "frontend_build",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_build.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:07:46.208111+00:00",
+      "step": "diff_whitespace",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/diff_whitespace.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:10:17.818969+00:00",
+      "step": "browser_checks",
+      "status": "passed",
+      "details": {
+        "log": "verification/logs/browser.log",
+        "uses_synthetic_microphone": true
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:11:39.067030+00:00",
+      "step": "04_browser_audit",
+      "status": "passed",
+      "details": "Desktop/mobile layout, introduction, new conversation, memory reset, native MediaRecorder with synthetic device, language selection, cancellation, errors, sound controls and reconnect passed."
+    },
+    {
+      "time_utc": "2026-12-02T12:11:41.663924+00:00",
+      "step": "04_audited_source",
+      "status": "saved",
+      "details": {
+        "archive": "verification/checkpoints/04_audited_source.zip",
+        "files": 50,
+        "sha256": "095a7e38047c233faaa61b069926ea4375c3e6aa06e02f6b1826172d8013fe72",
+        "secrets_excluded": true
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:16.558309+00:00",
+      "step": "live_introduction",
+      "status": "passed",
+      "details": {
+        "text": "Hey there! I'm Avni, your animated chat buddy. Avni stands for Animated Vector Neural Interface. You can ask me anything, and we'll chat and explore together.",
+        "sentences": 3,
+        "audio_bytes": 1826816,
+        "phonemes": 106
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:18.631717+00:00",
+      "step": "live_memory",
+      "status": "passed",
+      "details": {
+        "text": "Your favorite color is cobalt.",
+        "sentences": 1,
+        "audio_bytes": 393216,
+        "phonemes": 22
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:21.397387+00:00",
+      "step": "python_dependencies",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/python_dependencies.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:22.461245+00:00",
+      "step": "live_voice_pipeline",
+      "status": "passed",
+      "details": {
+        "source": "newly synthesized generic test greeting",
+        "transcript": "Hello Avni, please say hello back.",
+        "reply": {
+          "text": "Hey there! Hello back!",
+          "sentences": 1,
+          "audio_bytes": 237568,
+          "phonemes": 11
+        }
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:22.478579+00:00",
+      "step": "live_checks",
+      "status": "passed",
+      "details": "Generic prompts and newly generated speech only; physical microphone and speakers remain a manual check."
+    },
+    {
+      "time_utc": "2026-12-02T12:12:22.916462+00:00",
+      "step": "backend_tests",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/backend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:23.152194+00:00",
+      "step": "frontend_tests",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:24.183689+00:00",
+      "step": "frontend_lint",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_lint.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:25.593020+00:00",
+      "step": "frontend_build",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_build.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:12:25.658784+00:00",
+      "step": "diff_whitespace",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/diff_whitespace.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:14:42.574106+00:00",
+      "step": "05_live_services",
+      "status": "passed",
+      "details": "The running backend passed live introduction, generated speech with phoneme timestamps, conversation memory, and transcription of newly synthesized generic speech followed by a spoken reply."
+    },
+    {
+      "time_utc": "2026-12-02T12:14:42.714450+00:00",
+      "step": "06_launcher_lifecycle",
+      "status": "passed",
+      "details": "Launcher stop/start completed successfully; managed processes are recorded with start times and both servers were restarted."
+    },
+    {
+      "time_utc": "2026-12-02T12:15:26.677471+00:00",
+      "step": "07_final_health",
+      "status": "passed",
+      "details": {
+        "http": {
+          "http://127.0.0.1:8000/": 200,
+          "http://127.0.0.1:8000/openapi.json": 200,
+          "http://127.0.0.1:5173/": 200,
+          "http://127.0.0.1:5173/src/App.jsx": 200
+        },
+        "python_syntax": "passed",
+        "project_json": "passed",
+        "frontend_tests": 25,
+        "backend_tests": 9,
+        "browser_audit": "passed",
+        "live_services": "passed",
+        "physical_microphone_and_speakers": "manual check needed"
+      }
+    },
+    {
+      "time_utc": "2026-12-02T12:15:29.135536+00:00",
+      "step": "07_final_verified_source",
+      "status": "saved",
+      "details": {
+        "archive": "verification/checkpoints/07_final_verified_source.zip",
+        "files": 50,
+        "sha256": "52a6ae21fe52987c5263dafd4c901c08e937878481cbcc57600df8bd0c7d0939",
+        "secrets_excluded": true
+      }
+    },
+    {
+      "time_utc": "2026-12-02T14:46:58.370410+00:00",
+      "step": "08_resumed_running_system",
+      "status": "passed",
+      "details": {
+        "http://127.0.0.1:8000/": 200,
+        "http://127.0.0.1:5173/": 200,
+        "live_reply": "passed",
+        "sentences": 1,
+        "audio_base64_chars": 425984,
+        "phonemes": 14,
+        "servers_left_running": true
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:21:11.627252+00:00",
+      "step": "09_before_freeze_fix",
+      "status": "saved",
+      "details": {
+        "archive": "verification/checkpoints/09_before_freeze_fix.zip",
+        "files": 50,
+        "sha256": "c35a8a311916bc785b64e9402013ec45cc1b788cd86caafd982e2b901cad666f",
+        "secrets_excluded": true
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:27:49.738088+00:00",
+      "step": "python_dependencies",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/python_dependencies.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:27:53.613235+00:00",
+      "step": "backend_tests",
+      "status": "failed",
+      "details": {
+        "exit_code": 1,
+        "log": "verification/logs/backend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:28:48.981868+00:00",
+      "step": "python_dependencies",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/python_dependencies.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:28:51.813782+00:00",
+      "step": "backend_tests",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/backend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:28:52.201539+00:00",
+      "step": "frontend_tests",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:28:59.918254+00:00",
+      "step": "frontend_lint",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_lint.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:29:02.224376+00:00",
+      "step": "frontend_build",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_build.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:29:02.350484+00:00",
+      "step": "diff_whitespace",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/diff_whitespace.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:30:07.305836+00:00",
+      "step": "09_freeze_reproduced",
+      "status": "confirmed",
+      "details": "Real browser remained connected but received no reply for 45 seconds, reproducing the user screenshot. Separate Groq and Cartesia probes responded in about one second. Saved evidence in verification/evidence."
+    },
+    {
+      "time_utc": "2026-12-03T08:30:12.895965+00:00",
+      "step": "10_timeout_and_recovery_fix",
+      "status": "saved",
+      "details": {
+        "archive": "verification/checkpoints/10_timeout_and_recovery_fix.zip",
+        "files": 51,
+        "sha256": "5b723fd461e5ba7c4ee82fe3a46444bd4146f37207e502c8a65acfa03c23deed",
+        "secrets_excluded": true
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:32:10.397565+00:00",
+      "step": "browser_checks",
+      "status": "passed",
+      "details": {
+        "log": "verification/logs/browser.log",
+        "uses_synthetic_microphone": true
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:05.221153+00:00",
+      "step": "python_dependencies",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/python_dependencies.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:07.595705+00:00",
+      "step": "backend_tests",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/backend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:07.863777+00:00",
+      "step": "frontend_tests",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_tests.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:09.371857+00:00",
+      "step": "frontend_lint",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_lint.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:11.462325+00:00",
+      "step": "frontend_build",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/frontend_build.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:11.572741+00:00",
+      "step": "diff_whitespace",
+      "status": "passed",
+      "details": {
+        "exit_code": 0,
+        "log": "verification/logs/diff_whitespace.log"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:52.192039+00:00",
+      "step": "live_introduction",
+      "status": "passed",
+      "details": {
+        "text": "Hey there! I'm Avni, your animated companion. My name stands for Animated Vector Neural Interface. Chat with me, ask questions, or just hang out.",
+        "sentences": 3,
+        "audio_bytes": 1556480,
+        "phonemes": 97
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:54.285480+00:00",
+      "step": "live_memory",
+      "status": "passed",
+      "details": {
+        "text": "Your favorite color is cobalt.",
+        "sentences": 1,
+        "audio_bytes": 483328,
+        "phonemes": 22
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:59.705341+00:00",
+      "step": "live_voice_pipeline",
+      "status": "passed",
+      "details": {
+        "source": "newly synthesized generic test greeting",
+        "transcript": "Hello Avni, please say hello back.",
+        "reply": {
+          "text": "Hey there!",
+          "sentences": 1,
+          "audio_bytes": 139264,
+          "phonemes": 4
+        }
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:34:59.737988+00:00",
+      "step": "live_checks",
+      "status": "passed",
+      "details": "Generic prompts and newly generated speech only; physical microphone and speakers remain a manual check."
+    },
+    {
+      "time_utc": "2026-12-03T08:36:33.712968+00:00",
+      "step": "10_freeze_fix_complete",
+      "status": "passed",
+      "details": {
+        "regressions": {
+          "frontend": 26,
+          "backend": 12,
+          "lint": "passed",
+          "production_build": "passed",
+          "browser_stall_cancel_and_timeout_recovery": "passed"
+        },
+        "actual_browser": "Microsoft Edge",
+        "real_requests": 2,
+        "complete_audio_segments": 4,
+        "runtime_exceptions": [],
+        "live_transcription_and_spoken_reply": "passed",
+        "health": {
+          "http://127.0.0.1:8000/": 200,
+          "http://127.0.0.1:5173/": 200
+        },
+        "evidence": "verification/evidence/fixed-live-browser.png",
+        "physical_microphone_and_speakers": "manual check needed"
+      }
+    },
+    {
+      "time_utc": "2026-12-03T08:36:38.892394+00:00",
+      "step": "11_verified_freeze_fix",
+      "status": "saved",
+      "details": {
+        "archive": "verification/checkpoints/11_verified_freeze_fix.zip",
+        "files": 51,
+        "sha256": "10c88a3ef928f19e9656330e65ad1ebf14cd6292552582da99a8b5c9e220b7f7",
+        "secrets_excluded": true
+      }
+    }
+  ],
+  "limits": [
+    "Automated checks cannot prove the absence of every bug.",
+    "Physical microphone capture and audible speaker output require a check on the user's device."
+  ]
+}

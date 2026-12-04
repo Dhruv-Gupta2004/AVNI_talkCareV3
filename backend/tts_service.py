@@ -75,7 +75,7 @@ AUDIO_FORMAT = {
 
 # Create the Cartesia client once at module load time.
 # It gets reused for every sentence — no need to reconnect each time.
-cartesia_client = Cartesia(api_key=CARTESIA_API_KEY)
+cartesia_client = Cartesia(api_key=CARTESIA_API_KEY, timeout=12.0, max_retries=0)
 
 
 # ─── EMOTION MAPPING ──────────────────────────────────────────────────────────
@@ -95,6 +95,8 @@ cartesia_client = Cartesia(api_key=CARTESIA_API_KEY)
 # they may be less reliable but are still in their supported list.
 
 CARTESIA_EMOTION_MAP = {
+    "wink":      ("content", 1.05),
+    "think":     ("contemplative", 0.85),
     # our emotion  →  (cartesia emotion string,  speed ratio)
     "neutral":   ("neutral",   1.0),   # Default — no change to delivery
     "happy":     ("excited",   1.15),  # "excited" is closest to happy in Cartesia vocab
@@ -218,39 +220,42 @@ def synthesize_sentence(sentence_data: dict) -> dict:
     audio_chunks  = []   # Will hold bytes objects from each "chunk" event
     phoneme_list  = []   # Will hold {phoneme, start, end} dicts
 
-    for event in stream:
+    try:
+        for event in stream:
 
-        if event.type == "phoneme_timestamps":
-            # Phoneme timestamp events carry timing data for a group of phonemes.
-            # event.phoneme_timestamps has three parallel lists:
-            #   .phonemes → ["HH", "EY", "L", "OW"]
-            #   .start    → [0.0,  0.07, 0.19, 0.28]  (seconds from audio start)
-            #   .end      → [0.07, 0.19, 0.28, 0.40]  (seconds from audio start)
-            #
-            # We zip() them together so each phoneme has its own start+end.
-            pt = event.phoneme_timestamps
-            if pt and pt.phonemes:
-                for phoneme, start, end in zip(pt.phonemes, pt.start, pt.end):
-                    phoneme_list.append({
-                        "phoneme": phoneme,  # e.g. "AH", "OW", "SH", "SIL"
-                        "start":   start,    # float, seconds
-                        "end":     end,      # float, seconds
-                    })
+            if event.type == "phoneme_timestamps":
+                # Phoneme timestamp events carry timing data for a group of phonemes.
+                # event.phoneme_timestamps has three parallel lists:
+                #   .phonemes → ["HH", "EY", "L", "OW"]
+                #   .start    → [0.0,  0.07, 0.19, 0.28]  (seconds from audio start)
+                #   .end      → [0.07, 0.19, 0.28, 0.40]  (seconds from audio start)
+                #
+                # We zip() them together so each phoneme has its own start+end.
+                pt = event.phoneme_timestamps
+                if pt and pt.phonemes:
+                    for phoneme, start, end in zip(pt.phonemes, pt.start, pt.end):
+                        phoneme_list.append({
+                            "phoneme": phoneme,  # e.g. "AH", "OW", "SH", "SIL"
+                            "start":   start,    # float, seconds
+                            "end":     end,      # float, seconds
+                        })
 
-        elif event.type == "chunk":
-            # Audio chunk — raw bytes of PCM audio.
-            # We collect all chunks and join them at the end into one buffer.
-            # (Like downloading a file in pieces and assembling it at the end.)
-            if event.audio:
-                audio_chunks.append(event.audio)
+            elif event.type == "chunk":
+                # Audio chunk — raw bytes of PCM audio.
+                # We collect all chunks and join them at the end into one buffer.
+                # (Like downloading a file in pieces and assembling it at the end.)
+                if event.audio:
+                    audio_chunks.append(event.audio)
 
-        elif event.type == "done":
-            # Stream is complete. Break out of the loop.
-            break
+            elif event.type == "done":
+                # Stream is complete. Break out of the loop.
+                break
 
-        elif event.type == "error":
-            # Cartesia reported an error. Raise it so main.py can catch it.
-            raise Exception(f"🚨 [TTS] Cartesia stream error: {event.error}")
+            elif event.type == "error":
+                # Cartesia reported an error. Raise it so main.py can catch it.
+                raise Exception(f"🚨 [TTS] Cartesia stream error: {event.error}")
+    finally:
+        stream.close()
 
     # Step 4: Assemble the final audio buffer.
     # b"".join() is the efficient way to concatenate a list of bytes objects.

@@ -44,7 +44,7 @@ LLM_MODEL = "openai/gpt-oss-120b"
 
 # Create the async Groq client. "Async" means it works with Python's async/await
 # system so it doesn't block the server while waiting for a response.
-client = AsyncGroq(api_key=GROQ_API_KEY)
+client = AsyncGroq(api_key=GROQ_API_KEY, timeout=12.0, max_retries=0)
 
 
 # ─── HELPER: FIX COMMON LLM FORMATTING MISTAKES ───────────────────────────────
@@ -81,6 +81,8 @@ def _validate(data: dict) -> dict | None:
     """
 
     # Check 1: We can't do anything without text to speak.
+    if not isinstance(data, dict):
+        return None
     text = data.get("text", "")
     if not isinstance(text, str) or not text.strip():
         print(f"⚠️  [LLM] Dropped line — missing or empty 'text': {data}")
@@ -155,70 +157,75 @@ async def generate_response(user_message: str, conversation_history: list = None
     #
     # We add each piece to this buffer. When we see a newline character (\n),
     # we know we have a complete JSON line and can try to parse it.
-    buffer = ""
+    try:
+        buffer = ""
 
-    async for chunk in stream:
-        # Each chunk from Groq contains a tiny piece of the response text.
-        # chunk.choices[0].delta.content is the new text in this chunk.
-        # It can be None at the end-of-stream, so we guard against that.
-        content = chunk.choices[0].delta.content
-        if not content:
-            continue  # Skip empty chunks (usually the final end-of-stream signal)
-
-        # Append the new piece to our running buffer.
-        buffer += content
-
-        # Check if we now have at least one complete line.
-        # The LLM is supposed to end each JSON object with a newline character.
-        if "\n" not in buffer:
-            continue  # No complete line yet — keep buffering
-
-        # Split on newlines. If buffer = 'line1\nline2\npartial', we get:
-        #   lines = ['line1', 'line2', 'partial']
-        lines = buffer.split("\n")
-
-        # The last element might be an incomplete line (no closing \n yet).
-        # We put it back in the buffer and process everything else.
-        buffer = lines.pop()  # lines is now ['line1', 'line2'], buffer = 'partial'
-
-        for line in lines:
-            line = line.strip()
-
-            # Skip blank lines — LLMs sometimes emit extra newlines.
-            if not line:
+        async for chunk in stream:
+            # Each chunk from Groq contains a tiny piece of the response text.
+            # chunk.choices[0].delta.content is the new text in this chunk.
+            # It can be None at the end-of-stream, so we guard against that.
+            if not chunk.choices:
                 continue
+            content = chunk.choices[0].delta.content
+            if not content:
+                continue  # Skip empty chunks (usually the final end-of-stream signal)
 
-            # Apply our defensive comma-fixing before attempting to parse.
-            line = _fix_missing_commas(line)
+            # Append the new piece to our running buffer.
+            buffer += content
 
-            # Try to parse the line as JSON.
+            # Check if we now have at least one complete line.
+            # The LLM is supposed to end each JSON object with a newline character.
+            if "\n" not in buffer:
+                continue  # No complete line yet — keep buffering
+
+            # Split on newlines. If buffer = 'line1\nline2\npartial', we get:
+            #   lines = ['line1', 'line2', 'partial']
+            lines = buffer.split("\n")
+
+            # The last element might be an incomplete line (no closing \n yet).
+            # We put it back in the buffer and process everything else.
+            buffer = lines.pop()  # lines is now ['line1', 'line2'], buffer = 'partial'
+
+            for line in lines:
+                line = line.strip()
+
+                # Skip blank lines — LLMs sometimes emit extra newlines.
+                if not line:
+                    continue
+
+                # Apply our defensive comma-fixing before attempting to parse.
+                line = _fix_missing_commas(line)
+
+                # Try to parse the line as JSON.
+                try:
+                    data = json.loads(line)
+                except json.JSONDecodeError:
+                    # The line is malformed JSON we can't fix. Log it and move on.
+                    # We do NOT crash the whole stream for one bad line.
+                    print(f"⚠️  [LLM] Unparseable line (skipping): {line!r}")
+                    continue
+
+                # Validate and fix the parsed dict.
+                validated = _validate(data)
+                if validated:
+                    print(f"✅ [LLM] Sentence ready → {validated}")
+                    yield validated  # ← Hand this sentence to main.py for TTS processing
+
+        # ── Flush the buffer after the stream ends ────────────────────────────────
+        # The LLM's final line might not end with a newline character.
+        # If the buffer has anything left after the loop, process it now.
+        if buffer.strip():
+            line = _fix_missing_commas(buffer.strip())
             try:
                 data = json.loads(line)
+                validated = _validate(data)
+                if validated:
+                    print(f"✅ [LLM] Final sentence (from buffer) → {validated}")
+                    yield validated
             except json.JSONDecodeError:
-                # The line is malformed JSON we can't fix. Log it and move on.
-                # We do NOT crash the whole stream for one bad line.
-                print(f"⚠️  [LLM] Unparseable line (skipping): {line!r}")
-                continue
-
-            # Validate and fix the parsed dict.
-            validated = _validate(data)
-            if validated:
-                print(f"✅ [LLM] Sentence ready → {validated}")
-                yield validated  # ← Hand this sentence to main.py for TTS processing
-
-    # ── Flush the buffer after the stream ends ────────────────────────────────
-    # The LLM's final line might not end with a newline character.
-    # If the buffer has anything left after the loop, process it now.
-    if buffer.strip():
-        line = _fix_missing_commas(buffer.strip())
-        try:
-            data = json.loads(line)
-            validated = _validate(data)
-            if validated:
-                print(f"✅ [LLM] Final sentence (from buffer) → {validated}")
-                yield validated
-        except json.JSONDecodeError:
-            print(f"⚠️  [LLM] Could not parse final buffer: {line!r}")
+                print(f"⚠️  [LLM] Could not parse final buffer: {line!r}")
+    finally:
+        await stream.close()
 
 
 # runner to test it right here:

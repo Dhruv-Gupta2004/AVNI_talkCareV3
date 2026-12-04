@@ -51,8 +51,8 @@ REQUIRED KEYS IN EVERY LINE:
   "pose"    → Must be EXACTLY one of: {POSES}
 
 CORRECT EXAMPLE:
-{{"text": "Oh wow, that is actually really interesting.", "emotion": "surprised", "pose": "idle"}}
-{{"text": "Let me think about that for a second.", "emotion": "thinking", "pose": "think"}}
+{{"text": "Oh wow, that is actually really interesting.", "emotion": "happy", "pose": "idle"}}
+{{"text": "Let me think about that for a second.", "emotion": "think", "pose": "think"}}
 {{"text": "Okay, here is what I know.", "emotion": "neutral", "pose": "idle"}}
 
 FATAL ERRORS — these crash the system, never do them:
@@ -69,12 +69,12 @@ ACTING RULES
 2. NO FORCED VARIETY — using "neutral" + "idle" for most sentences is CORRECT.
 3. Do not try to use every pose in one response. That looks unnatural.
 4. Think of the topic you are speaking, the pose should not contradict the topic being said (eg: you cannot pose for clap or wave for serious topics.)
-5. use "idle" or "default" pose when the sentence doesn't call for a pose but try not just to force idle, because it will feel boring and non engaging.
+5. use "idle" pose when the sentence doesn't call for a pose but try not just to force idle, because it will feel boring and non engaging.
 
 EXAMPLE — Serious topic (climate change):
-{{"text": "Hmm, that is a pretty heavy topic.", "emotion": "thinking", "pose": "think"}}
+{{"text": "Hmm, that is a pretty heavy topic.", "emotion": "think", "pose": "think"}}
 {{"text": "Climate change is one of the biggest challenges we face.", "emotion": "neutral", "pose": "idle"}}
-{{"text": "But I think momentum is finally starting to build.", "emotion": "neutral", "pose": "happy"}}
+{{"text": "But I think momentum is finally starting to build.", "emotion": "neutral", "pose": "point"}}
 
 EXAMPLE — Fun topic (video games):
 {{"text": "Oh, you want to talk about video games?", "emotion": "happy", "pose": "idle"}}

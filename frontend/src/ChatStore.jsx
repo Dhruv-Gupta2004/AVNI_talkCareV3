@@ -13,6 +13,8 @@ export const ChatProvider = ({ children }) => {
     );
 };
 
+// This module intentionally keeps the context and its consumer hook together.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useChatStore = () => {
     const context = useContext(ChatContext);
     if (!context) {

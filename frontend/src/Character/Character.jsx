@@ -21,20 +21,11 @@ const Character = ({ viseme, pose, emotion }) => {
     };
     let Parsed_viseme = VISEME_TO_SVG[viseme]
     return (
-        <div style={{
-    backgroundColor: "#bf9595",
-    height: "100vh",          // lock to viewport height
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    overflow: "hidden"        // prevent spill
-  }}
-
-        >
+        <div className="character-art" aria-hidden="true">
             {/* {Parsed_viseme}
             {emotion}
             {pose} */}
-            <svg viewBox="0 0 4000 4000" width="100%" height="100%"
+            <svg viewBox="0 0 4000 4000" width="100%" height="100%" focusable="false"
             >
             <g transform="scale(4) translate(-150 -450)">
 
@@ -230,7 +221,7 @@ const Character = ({ viseme, pose, emotion }) => {
                         <path className="cls-27" d="M655.64,787.06c0,1.4-1.41,9.38,5.94,9.67,8.47.33,6.57-9.67,6.57-9.67h-12.51Z" />
                         <ellipse className="cls-26" cx="662" cy="787.25" rx="5.72" ry="6.68" />
                     </g>
-                    <g id="O" style={{ display: Parsed_viseme === 'U' ? 'block' : 'none' }}>
+                    <g id="O" style={{ display: Parsed_viseme === 'O' ? 'block' : 'none' }}>
                         <path className="cls-27" d="M656.24,788.24c0-1.86-1.88-12.48,7.9-12.86,11.27-.43,8.74,12.86,8.74,12.86h-16.64Z" />
                         <path className="cls-27" d="M656.24,788.24c0,1.86-1.88,12.48,7.9,12.86,11.27.43,8.74-12.86,8.74-12.86h-16.64Z" />
                         <ellipse className="cls-26" cx="664.7" cy="788.24" rx="7.62" ry="10.12" />
