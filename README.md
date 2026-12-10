@@ -1,542 +1,368 @@
-#  AVNI: Animated Vector Neural Interface
+# AVNI — Animated Vector Neural Interface
 
-## Windows startup guide (verified in this folder)
+<p align="center">
+  <b>A real-time, voice-enabled animated companion powered by React, FastAPI, Groq, and Cartesia.</b>
+</p>
 
-This is a local web application: React/Vite on port 5173 and FastAPI on
-port 8000. No database, Docker container, GPU, or local AI model is required.
-Live replies require internet access and working Groq and Cartesia accounts.
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React">
+  <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Groq-LLM-F55036" alt="Groq">
+  <img src="https://img.shields.io/badge/Cartesia-TTS-111111" alt="Cartesia">
+  <img src="https://img.shields.io/badge/WebSocket-live-25A8E0" alt="WebSocket">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+</p>
 
-### 1. Open the project
+<p align="center">
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#features">Features</a> •
+  <a href="#how-it-works">How It Works</a> •
+  <a href="#project-structure">Structure</a> •
+  <a href="#testing">Testing</a> •
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
 
-Open two PowerShell terminals. In each terminal, run:
+> AVNI is a local full-stack conversational character. Groq generates replies, Cartesia provides expressive speech and phoneme timing, and React synchronizes the SVG character's mouth, emotion, pose, and audio playback.
 
-```powershell
-cd "C:\Users\dhrub\Desktop\All project\AVNI_talkCareV3"
+---
+
+## Features
+
+- **Natural text chat** — streaming responses with session-level conversation history.
+- **Microphone conversations** — browser recording with Groq Whisper transcription.
+- **English and Hindi voice** — select the recording language from the interface.
+- **Animated expressions** — emotions and poses are selected for each response sentence.
+- **Precise lip sync** — Cartesia phoneme timestamps drive SVG mouth shapes.
+- **Low-latency pipeline** — sentences are sent for speech synthesis as they arrive.
+- **Streaming status** — the UI displays thinking and speech-generation stages.
+- **Connection recovery** — automatic reconnect, stalled-request detection, and reply cancellation.
+- **Audio controls** — mute, unmute, browser audio unlock, and playback queue management.
+- **Demo mode** — a prerecorded backend for UI and animation checks without API keys.
+- **Regression coverage** — frontend, backend, browser, and system-verification checks.
+
+## How It Works
+
+```mermaid
+flowchart LR
+    U[User: text or microphone] --> F[React / Vite UI]
+    F -->|WebSocket JSON| B[FastAPI backend]
+    F -->|POST /transcribe| B
+    B -->|Streaming chat| G[Groq LLM]
+    G -->|JSONL sentences| B
+    B -->|Text + emotion + pose| C[Cartesia TTS]
+    C -->|PCM audio + phoneme timing| B
+    B -->|Sentence payload / status / done| F
+    F -->|AudioContext + character state| A[Animated AVNI]
 ```
 
-Python 3.13.12 and Node.js 24.11.1 were found on this machine. The existing
-`backend\venv` works and frontend dependencies are installed. You can skip
-step 2 on this machine unless dependencies need reinstalling.
+1. The frontend sends text and recent conversation history over `/ws`.
+2. Groq streams structured JSONL sentences.
+3. AVNI validates each sentence's text, emotion, and pose.
+4. Cartesia synthesizes audio and phoneme timestamps for each sentence.
+5. FastAPI sends the complete sentence payload to the frontend.
+6. React queues the audio and synchronizes it with the SVG character.
 
-### 2. Install dependencies (first setup only)
+## Tech Stack
 
-Use Python 3.10+ and a Node version supported by Vite 7. The installed
-Node 24.11.1 successfully built this project. Node 18 is not supported by
-this project's Vite version.
+| Component | Technology |
+| --- | --- |
+| Frontend | React 19, Vite 7, JavaScript, CSS, inline SVG |
+| Backend | Python, FastAPI, Uvicorn, WebSockets |
+| Language model | Groq, `openai/gpt-oss-120b` |
+| Transcription | Groq Whisper, `whisper-large-v3-turbo` |
+| Speech | Cartesia `sonic-3`, 44.1 kHz raw PCM |
+| Storage | Browser memory only — no database required |
+
+## Quick Start
+
+### Requirements
+
+- Python 3.10+
+- Node.js 20.19+ or 22.12+
+- Internet access for live Groq and Cartesia services
+- A modern browser for Web Audio and optional microphone access
+
+### 1. Install dependencies
+
+**Windows (PowerShell)**
 
 ```powershell
-# Only create the environment if backend\venv does not already exist:
 python -m venv backend\venv
-.\backend\venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+.\backend\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+
 cd frontend
 npm.cmd ci
 cd ..
 ```
 
-The backend commands use its Python executable directly, so PowerShell
-activation and execution-policy changes are unnecessary. Use `npm.cmd` if
-PowerShell blocks `npm.ps1`. Run npm commands inside `frontend`, since the
-project root has no package.json.
+**macOS / Linux**
 
-### 3. Configure live API access
+```bash
+python3 -m venv backend/venv
+backend/venv/bin/python -m pip install -r backend/requirements.txt
 
-Edit `backend\.env` locally. If it does not exist, copy `backend\.env.example`
-to `backend\.env` first. Do not overwrite an existing .env with the example.
-
-```dotenv
-GROQ_API_KEY=your_valid_groq_key
-CARTESIA_API_KEY=your_valid_cartesia_key
+cd frontend
+npm ci
+cd ..
 ```
 
-`CARTESIA_VOICE_ID` is optional; the code supplies a default voice.
-After replacing the Groq key, live verification passed: Groq generated a
-reply, Cartesia generated audio and phoneme timestamps, and the backend
-WebSocket delivered a sentence payload followed by the completion signal.
-Never paste keys into chat or commit them. Restart the backend after editing .env.
+Node 18 is not supported by Vite 7. Activation of the Python virtual environment is not required.
 
-### 4. Start the backend (terminal 1)
+### 2. Configure API keys
 
-From the project folder, run the short backend command:
+Copy the example file once:
+
+```powershell
+Copy-Item backend\.env.example backend\.env
+```
+
+On macOS/Linux:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Add valid credentials to `backend/.env`:
+
+```dotenv
+GROQ_API_KEY=your_groq_key
+CARTESIA_API_KEY=your_cartesia_key
+
+# Optional; AVNI uses a default Tessa voice when omitted.
+CARTESIA_VOICE_ID=your_voice_id
+```
+
+Never commit `.env` or share API keys. Restart the backend after changing credentials.
+
+### 3. Start the backend
+
+**Windows**
 
 ```powershell
 cd backend
 .\venv\Scripts\python.exe -X utf8 main.py
 ```
 
-If your terminal is already inside `backend`, run only the second line.
-`main.py` starts Uvicorn on port 8000 with automatic reload.
+**macOS / Linux**
 
-Keep the terminal open. Visit <http://127.0.0.1:8000/> and confirm the
-response contains `"status":"ok"`. This confirms the server is running;
-it does not validate the API keys.
+```bash
+cd backend
+./venv/bin/python -X utf8 main.py
+```
 
-For a prerecorded demonstration without API access, use this command
-instead of the live backend command:
+Open <http://127.0.0.1:8000/>. A healthy response is:
+
+```json
+{"status":"ok","message":"2D Character backend is running."}
+```
+
+### 4. Start the frontend
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm.cmd run dev -- --configLoader runner --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Or without Windows-specific commands:
+
+```bash
+cd frontend
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Open <http://127.0.0.1:5173/>.
+
+### Try demo mode
+
+From `backend`, the API-free prerecorded backend can be started with:
 
 ```powershell
 .\venv\Scripts\python.exe -X utf8 main_dummy.py
 ```
 
-Run the demo command from the `backend` folder as well.
+Demo mode repeats saved audio and does not generate real answers or accept voice transcription. Stop one backend before starting another on port 8000.
 
-Demo mode plays the same saved introduction for every submitted message.
-It tests audio and animation, but does not generate answers.
-Only one backend can occupy port 8000 at a time.
+## Using AVNI
 
-### 5. Start the frontend (terminal 2)
+1. Type a message and select **Send**.
+2. Select **Use microphone**, allow permission, speak, then select **Stop & send**.
+3. Choose English or Hindi before recorded transcription.
+4. Use the sound control to mute or unmute.
+5. Select **Enable audio** if the browser initially blocks playback.
+6. Use **Cancel reply** or **New conversation** to stop an active response.
 
-Use a separate terminal opened in the project folder:
+Recordings stop automatically after 45 seconds and are limited to 10 MB. Browser SpeechRecognition is a fallback; typed chat remains available if voice APIs are unsupported.
 
-```powershell
-cd frontend
-npm.cmd run dev -- --configLoader runner --host 127.0.0.1 --port 5173 --strictPort
-```
+## API Protocol
 
-The runner config loader worked in the restricted environment used for this
-inspection, where the default config loader encountered a parent-directory
-access error. Open <http://127.0.0.1:5173/> and keep both terminals open.
+### WebSocket input
 
-### 6. Try the application and stop it
-
-Type `Hello` and click Send. Allow audio playback if the browser requests it.
-For voice input, click **Use microphone**, allow microphone access, speak,
-then click **Stop & send**. Avni transcribes the recording and replies with
-speech and animation. Choose English or Hindi in the language selector.
-The standard path uses the browser's microphone recorder and Groq Whisper
-through the new `POST /transcribe` backend route. Recordings are sent to Groq
-for transcription using your existing key; they are not saved to disk by the app.
-Clips stop automatically after 45 seconds. Browser SpeechRecognition is a
-fallback when recording is unavailable. Typed chat remains available if neither
-microphone API is supported.
-
-**After this UI/voice update, stop and restart the live backend** using step 4
-so it loads the transcription route. Then refresh the frontend with Ctrl+F5.
-No new dependency installation is needed for this update. Use `main.py` for
-microphone transcription; the prerecorded demo backend has no transcription route.
-If access is denied, allow the microphone in the browser's site settings and
-Windows Settings > Privacy & security > Microphone, then retry. If Avni's audio
-is blocked, click **Enable audio**. Use the sound control to mute or unmute.
-
-Press Ctrl+C in each terminal to stop the application. To restart, rerun
-`.\venv\Scripts\python.exe -X utf8 main.py` in the backend terminal and the
-`npm.cmd run dev` command with its flags from step 5 in the frontend terminal.
-If a port is occupied, stop the previous server first.
-If the frontend reports a disconnected backend, start the backend; it reconnects
-automatically. An interrupted request must be sent again.
-
-### Folder and file map
-
-| Location | Purpose |
-| --- | --- |
-| `backend/main.py` | Main live backend: health check and `/ws` chat pipeline. |
-| `backend/speech_routes.py` | Recorded audio transcription through Groq Whisper, with format and size checks. |
-| `backend/llm_service.py` | Streams JSON sentences from Groq; current model is `openai/gpt-oss-120b`. |
-| `backend/tts_service.py` | Cartesia `sonic-3` audio generation and phoneme timing. |
-| `backend/llm_prompts.py` | Character instructions, emotions, and poses. |
-| `backend/main_dummy.py` | Prerecorded demo backend; no API keys needed. |
-| `backend/main2.py` | Alternative logging prototype; not the recommended entry point. |
-| `backend/ProjectDetail.json`, `backend/data.json` | Saved speech/audio/phoneme payloads, not database files. |
-| `backend/.env`, `.env.example`, `requirements.txt` | Local secrets, safe example, and backend dependencies. |
-| `backend/venv`, `backend/__pycache__` | Installed Python packages and generated Python cache. |
-| `frontend/src/App.jsx`, `main.jsx`, `ChatStore.jsx` | Application layout, entry point, and context. |
-| `frontend/src/chat`, `websockets` | Message input, server response handling, WebSocket client. |
-| `frontend/src/VoiceInput` | Microphone recording, transcription upload, and browser speech-recognition fallback. |
-| `frontend/src/components` | Shared interface icons. |
-| `frontend/src/renderer` | Audio queue, phoneme timing, and mouth-shape mappings. |
-| `frontend/src/Character` | Inline SVG character artwork and its CSS. |
-| `frontend/src/index.css`, `assets`, `public`, `index.html` | Global styles, starter assets, and HTML entry point. |
-| `frontend/package.json`, `package-lock.json` | Frontend scripts and dependency lock. |
-| `frontend/vite.config.js`, `eslint.config.js` | Development/build and lint configuration. |
-| `frontend/node_modules`, `frontend/dist` | Installed packages and generated production build. |
-| `frontend/tests`, `backend/tests` | Voice, audio, connection, and transcription regression checks. |
-| `frontend/scripts/check-ui.mjs`, `frontend/test-results` | Local browser smoke checks and ignored screenshots. |
-| `.git`, `.gitignore`, `.gitattributes` | Version history, ignored files, and line-ending rules. |
-| `.vscode`, `.editorconfig` | Editor settings and formatting rules. |
-| Root `package-lock.json` | Empty legacy lockfile; does not provide root npm scripts. |
-
-### Recovering a stalled reply
-
-An open connection does not prove an AI/speech request is progressing. The
-interface now shows the current AI or speech stage and offers **Cancel reply**.
-**New conversation** can also cancel an in-progress reply. If no response or
-stage progress arrives for 25 seconds, the frontend unlocks the controls and
-replaces the connection automatically. It does not resend the cancelled request.
-Provider requests have short network timeouts and no automatic SDK retries;
-backend AI and speech stages have 15-second limits and the complete reply has
-a 60-second limit. Provider streams are closed after use or cancellation.
-
-If an older browser tab is still stuck after an update, refresh with **Ctrl+F5**.
-Runtime logs are saved in `.runtime/` when using the launcher. The live-browser
-check `node scripts/check-live-ui.mjs` (from `frontend`) tests the actual running
-app on port 5173, including two real replies and complete queued audio playback.
-It uses external AI/TTS services with generic prompts. The regular browser
-regression test uses fixtures, including intentional stalls and recovery.
-
-### Known prototype limitations
-
-Conversation history is kept in browser memory for the current session and
-the last 20 completed history messages are sent with each new request. New
-conversation clears it. Describe yourself sends a natural introduction request
-that works with the main live backend. Refreshing the page clears the conversation.
-Automatic reconnection does not resend messages, to avoid duplicate replies.
-Live transcription was tested using a newly synthesized generic greeting,
-followed by a generated spoken answer. Browser voice flows were tested with
-fixtures; your physical microphone and speaker permissions need checking in step 6.
-
-### Regression checks
-
-For the full saved audit from the project root, run:
-
-```powershell
-.\backend\venv\Scripts\python.exe -X utf8 scripts/verify_system.py --checks
-```
-
-Step results are saved in `verification/report.json`; command output is in
-`verification/logs/`. Source checkpoints are saved as local ZIP files in
-`verification/checkpoints/`, with SHA-256 manifests and API keys excluded.
-These archives do not change Git history or overwrite the working files.
-
-To start both servers in the background with runtime logs:
-
-```powershell
-.\scripts\start-system.ps1
-```
-
-To stop the servers started by that launcher:
-
-```powershell
-.\scripts\start-system.ps1 -Stop
-```
-
-The launcher stores process identities in `.runtime/servers.json` and checks
-their start times before stopping them. It refuses to take over occupied ports.
-The two-terminal startup commands above remain available. Stop existing
-terminal servers before switching to the launcher.
-
-From `frontend`, run `npm.cmd test`, `npm.cmd run lint`, and
-`npm.cmd run build -- --configLoader runner`. From `backend`, run
-`.\venv\Scripts\python.exe -m unittest discover -s tests -v`.
-For browser checks, start a frontend server on port 5174 and run
-`npm.cmd run test:browser` from another frontend terminal. This uses installed
-Chrome or Edge and simulated speech/network responses without API charges.
-Set `AVNI_TEST_URL` to override the preview address or `AVNI_BROWSER` to choose
-the browser executable. Screenshots are written to ignored `frontend/test-results`.
-
-The original project overview follows. Where setup details differ, use this
-Windows guide and the actual source files.
-
-> A real-time animated AI character that listens, thinks, and speaks with natural emotions and gestures.
-
-![Status](https://img.shields.io/badge/status-stable-green) ![License](https://img.shields.io/badge/license-MIT-blue)
-
-## ✨ Features
-
-- **Live Character Animation** – Watch a 2D animated character respond in real-time with realistic lip-sync
-- **AI-Powered Responses** – Leverages Groq's Llama LLM for intelligent, contextual conversations
-- **Emotional Expression** – Character conveys emotions (neutral, happy, sad, etc.) through voice and pose
-- **Natural Speech** – Cartesia TTS generates expressive, high-quality audio with precise phoneme timing
-- **Streaming Pipeline** – No lag: LLM generates → TTS synthesizes → frontend renders, all in parallel
-- **Voice Input** – Chat with the character using your microphone
-- **Conversation Memory** – Multi-turn dialogue with full conversation history
-
-## 🏗️ Architecture
-
-AVNI follows a **streaming pipeline architecture** for minimal latency:
-
-```
-┌─────────────────┐
-│   React/Vite    │ (Frontend - Animation & UI)
-│   Web App       │
-└────────┬────────┘
-         │ WebSocket
-         │ (persistent two-way channel)
-         ▼
-┌─────────────────────────────────┐
-│   FastAPI WebSocket Server      │ (Backend Orchestrator)
-│       (main.py)                  │
-└────────┬────────────────────────┘
-         │
-    ┌────┴───┬──────────────┐
-    ▼        ▼              ▼
-  ┌───────┐ ┌────────┐ ┌──────────┐
-  │ Groq  │ │Cartesia│ │ Frontend │
-  │ Llama │ │   TTS  │ │ Renderer │
-  │  LLM  │ │        │ │          │
-  └───────┘ └────────┘ └──────────┘
-```
-
-### Why WebSocket?
-- **HTTP**: One request → one response → close connection
-- **WebSocket**: Persistent connection where the server can push data to the client anytime
-
-This is crucial because we stream multiple sentence payloads as they become ready, without the frontend knowing how many are coming.
-
-### Pipeline Flow
-While the frontend **plays sentence 1**, the backend is already:
-1. Generating sentence 2 in the LLM
-2. Running TTS on sentence 3
-3. All stages run in parallel → feels instant and alive
-
-## 🚀 Quick Start
-
-After completing the first-time setup above, open two PowerShell terminals
-in the project folder.
-
-**Terminal 1 — backend:**
-
-```powershell
-cd backend
-.\venv\Scripts\python.exe -X utf8 main.py
-```
-
-**Terminal 2 — frontend:**
-
-```powershell
-cd frontend
-npm.cmd run dev -- --configLoader runner --host 127.0.0.1 --port 5173 --strictPort
-```
-
-Open <http://127.0.0.1:5173/>. Backend health is available at
-<http://127.0.0.1:8000/>. Keep both terminals open; Ctrl+C stops each server.
-
-## 📁 Project Structure
-
-```
-talkCharv3/
-├── backend/
-│   ├── main.py                 # WebSocket server orchestration
-│   ├── llm_service.py          # Groq Llama integration (streaming)
-│   ├── tts_service.py          # Cartesia TTS integration
-│   ├── llm_prompts.py          # Character personality & config
-│   ├── ProjectDetail.json      # Reserved for future extensibility
-│   └── .env                    # API keys (create this)
-│
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx             # Main app component
-│   │   ├── chat/Chat.jsx       # Chat input & message handling
-│   │   ├── Character/
-│   │   │   └── Character.jsx   # 2D character renderer
-│   │   ├── renderer/
-│   │   │   ├── Player.jsx      # Animation player & phoneme sync
-│   │   │   └── viseme_map.js   # Phoneme↔viseme (mouth shape) mapping
-│   │   ├── VoiceInput/
-│   │   │   └── VoiceInput.jsx  # Microphone capture
-│   │   └── websockets/
-│   │       └── websocket.js    # WebSocket client
-│   ├── package.json
-│   ├── vite.config.js
-│   └── index.html
-│
-└── README.md
-```
-
-## 🔌 Communication Protocol
-
-### Frontend → Backend (WebSocket Message)
-
-**Simple message** (no history):
 ```json
 {
-  "text": "What is machine learning?"
-}
-```
-
-**With conversation history**:
-```json
-{
-  "text": "Tell me more about that",
+  "text": "What is machine learning?",
   "history": [
-    {"role": "user", "content": "What is machine learning?"},
-    {"role": "assistant", "content": "Machine learning is..."}
+    {"role": "user", "content": "Hello"},
+    {"role": "assistant", "content": "Hi! How can I help?"}
   ]
 }
 ```
 
-### Backend → Frontend (WebSocket Message)
+- `text`: maximum 4,000 characters.
+- `history`: maximum 20 turns.
+- History content: maximum 16,000 characters per turn.
 
-**For each sentence**:
+### Sentence payload
+
 ```json
 {
   "type": "sentence",
-  "text": "Machine learning is a subset of AI.",
+  "text": "Machine learning helps computers learn from examples.",
   "emotion": "neutral",
   "pose": "idle",
   "audio_base64": "...",
   "sample_rate": 44100,
   "phonemes": [
-    {"phoneme": "M", "start": 0.0, "end": 0.08},
-    {"phoneme": "AH", "start": 0.08, "end": 0.15},
-    ...
+    {"phoneme": "M", "start": 0.0, "end": 0.08}
   ]
 }
 ```
 
-**When done**:
-```json
-{
-  "type": "done"
-}
+The backend also sends `status`, `done`, and `error` message types.
+
+### Transcription endpoint
+
+```text
+POST /transcribe?language=en
 ```
 
-**On error**:
-```json
-{
-  "type": "error",
-  "message": "Something went wrong: ..."
-}
+Supported languages: `en` and `hi`. Supported recording types include WebM, OGG, MP4/M4A, WAV, and MP3.
+
+## Project Structure
+
+```text
+AVNI_talkCareV3/
+├── backend/
+│   ├── main.py              # WebSocket server and HTTP health route
+│   ├── speech_routes.py     # Groq microphone transcription
+│   ├── llm_service.py       # Streaming Groq responses
+│   ├── llm_prompts.py       # Personality, emotions, and poses
+│   ├── tts_service.py       # Cartesia speech and phoneme timestamps
+│   ├── main_dummy.py        # API-free demonstration backend
+│   ├── main2.py             # Alternative prototype
+│   └── tests/               # Backend regression tests
+├── frontend/
+│   ├── src/App.jsx          # Application layout
+│   ├── src/chat/            # Chat and connection handling
+│   ├── src/VoiceInput/      # Microphone and fallback recording
+│   ├── src/Character/       # SVG character artwork
+│   ├── src/renderer/        # Audio queue and lip-sync renderer
+│   ├── src/websockets/      # WebSocket client
+│   ├── tests/               # Frontend tests
+│   └── scripts/check-ui.mjs # Browser smoke checks
+├── scripts/                 # Launcher and verification helpers
+├── verification/            # Reports, logs, and checkpoints
+└── README.md
 ```
 
-## ⚙️ Configuration
+## Configuration
 
-### Character Personality
-Edit `backend/llm_prompts.py` to customize:
-- Character name and personality
-- Available emotions
-- Available poses
-- System prompt (character instructions)
+| Area | File |
+| --- | --- |
+| Character personality | `backend/llm_prompts.py` |
+| Groq model/settings | `backend/llm_service.py` |
+| Cartesia voice/emotions | `backend/tts_service.py` |
+| SVG character | `frontend/src/Character/Character.jsx` |
+| Mouth/viseme mapping | `frontend/src/renderer/viseme_map.js` |
+| Audio synchronization | `frontend/src/renderer/Player.jsx` |
+| Global styling | `frontend/src/index.css` |
 
-Example emotions: `neutral`, `happy`, `sad`, `surprised`, `angry`
-Example poses: `idle`, `wave`, `sit`, `stand`
+Set `VITE_WS_URL` to override the WebSocket address, for example:
 
-### Animation Customization
-- **Character visual**: Edit `frontend/src/Character/Character.jsx`
-- **Mouth shapes (visemes)**: Update `frontend/src/renderer/viseme_map.js`
-- **Animation timing**: Adjust in `frontend/src/renderer/Player.jsx`
-
-## 🔧 How It Works (Technical Deep Dive)
-
-### 1. LLM Streaming (llm_service.py)
-- Sends user message to Groq's Llama model
-- Receives response **token-by-token** (not waiting for full response)
-- Parses JSONL format: each line is `{"text": "...", "emotion": "...", "pose": "..."}`
-- Validates and fixes common LLM formatting errors
-- Yields sentences one at a time as they become complete
-
-### 2. TTS Processing (tts_service.py)
-- Takes each sentence dict from LLM
-- Maps our emotion names → Cartesia's emotion values ＋ speed ratios
-- Builds SSML-like transcript with emotion/speed tags
-- Calls Cartesia's streaming API with `add_phoneme_timestamps=True`
-- Collects audio chunks and phoneme events
-- Converts audio to base64 and packages with metadata
-
-### 3. WebSocket Orchestration (main.py)
-- Accepts WebSocket connection from frontend
-- Runs LLM and TTS stages **concurrently** using `asyncio`:
-  - LLM is async (doesn't block)
-  - TTS is blocking → runs in `ThreadPoolExecutor` background thread
-- Sends final payload to frontend as soon as each sentence is ready
-- Maintains connection throughout conversation
-
-### 4. Frontend Rendering (React)
-- Receives sentence payloads from WebSocket
-- Triggers character animation
-- Maps phonemes to visemes (mouth shapes)
-- Plays audio while syncing lip movement
-- Displays emotion and pose transitions
-
-## 🎮 Usage Examples
-
-### Chat Mode
-```
-User: "Hello! What's your name?"
-Character: [Animated speaking response with emotions]
-
-User: "Can you explain quantum computing?"
-Character: [Detailed explanation with natural expressions]
+```dotenv
+VITE_WS_URL=ws://127.0.0.1:8000/ws
 ```
 
-### Voice Input
-Click the microphone icon and speak naturally. Your voice is transcribed and sent to the character.
+## Testing
 
-### Multi-turn Conversation
-The character remembers previous messages in the conversation and can reference them.
-
-## 📊 Performance Considerations
-
-- **Latency**: First sentence typically appears in **300-500ms**
-- **Throughput**: Handles **concurrent users** (limited by API rate limits)
-- **Audio Quality**: 44100 Hz PCM f32le (high quality, ~200KB per 10 seconds)
-- **Animation**: 60 FPS smooth rendering on modern browsers
-
-## 🛠️ Troubleshooting
-
-### Backend issues:
-- **"GROQ_API_KEY is missing"**: Create `.env` file with your API key
-- **"CARTESIA_API_KEY is missing"**: Add Cartesia key to `.env`
-- **WebSocket connection refused**: Check backend is running on `localhost:8000`
-
-### Frontend issues:
-- **WebSocket connection failed**: Ensure CORS is enabled (it is by default)
-- **No character animation**: Check browser console for JavaScript errors
-- **Audio not playing**: Check browser audio permissions
-
-### Common fixes:
-
-Stop the backend with Ctrl+C, then restart it from the `backend` folder:
+**Frontend**
 
 ```powershell
-.\venv\Scripts\python.exe -X utf8 main.py
-```
-
-Refresh the browser with Ctrl+F5. If dependencies need reinstalling, follow
-step 2 of the Windows startup guide. Check API keys locally in `backend/.env`.
-
-## 🔐 Security Notes
-
-- **CORS**: Currently allows all origins. **For production**, replace `"*"` with your frontend URL in `main.py`
-- **API Keys**: Never commit `.env` files. Keep them local only
-- **Input validation**: All user inputs are sanitized before reaching the LLM
-
-## 🚀 Deployment
-
-### Backend (example: Railway or Heroku)
-```bash
-# In backend directory
-pip freeze > requirements.txt
-# Push to your platform with .env secrets configured
-```
-
-### Frontend (example: Vercel or Netlify)
-```bash
 cd frontend
-npm run build
-# Deploy the dist/ folder
+npm.cmd test
+npm.cmd run lint
+npm.cmd run build -- --configLoader runner
 ```
 
-**Important**: Update the frontend's WebSocket URL from `localhost:8000` to your production backend URL.
+**Backend**
 
-## 🤝 Contributing
+```powershell
+cd backend
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
-This is a prototype project. Improvements welcome! Some ideas:
-- [ ] Multi-character support
-- [ ] Gesture recognition (wave hand to make character wave back)
-- [ ] Background music/environmental audio
-- [ ] 3D character models (Three.js integration)
-- [ ] Language support beyond English
+**Browser checks**
 
-## 📝 License
+```powershell
+# Terminal 1
+cd frontend
+npm.cmd run dev -- --configLoader runner --host 127.0.0.1 --port 5174 --strictPort
 
-MIT License – Feel free to use and modify!
+# Terminal 2
+cd frontend
+npm.cmd run test:browser
+```
 
-## 🎯 Future Roadmap
+Set `AVNI_TEST_URL` to change the preview address or `AVNI_BROWSER` to choose the browser executable.
 
-- **v4**: 3D character models with rig-based animation
-- **v5**: Real-time dialogue (voice input → live response without typing)
-- **v6**: Multi-language support with auto-translation
-- **v7**: Character customization (appearance, voice, personality)
+**Full audit**
 
-## 📚 References
+```powershell
+.\backend\venv\Scripts\python.exe -X utf8 scripts/verify_system.py --checks
+```
 
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)
-- [Groq API](https://console.groq.com)
-- [Cartesia TTS](https://cartesia.ai/)
-- [React Documentation](https://react.dev)
-- [WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455)
+## Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| Backend cannot connect to Groq or Cartesia | Verify both keys in `backend/.env`, then restart `main.py`. |
+| Frontend reports disconnected | Start the backend and open <http://127.0.0.1:8000/>. Refresh the frontend with `Ctrl+F5`. |
+| Microphone denied | Allow microphone access in browser settings and Windows privacy settings. |
+| Audio blocked | Click **Enable audio**, interact with the page, and check the mute control. |
+| Reply stalls | Select **Cancel reply** or **New conversation**, then retry the request. |
+| Port 8000/5173 is busy | Stop the existing server before starting another process on that port. |
+| `npm.ps1` is blocked | Use `npm.cmd` in PowerShell. |
+
+AVNI enforces a 15-second AI stage, 15-second speech stage, and 60-second complete reply limit. The UI also replaces a stalled connection after 25 seconds without resending the cancelled request.
+
+## Security and Scope
+
+- Keep API keys out of Git, logs, and screenshots.
+- CORS currently allows all origins for local development; restrict it before production deployment.
+- Conversation history is kept only in browser memory and cleared on refresh or **New conversation**.
+- Voice recordings are sent to Groq for transcription and are not saved to disk by the app.
+- The prototype has no database or persistent per-user memory and does not include production authentication or rate limiting.
+
+## Contributing
+
+1. Fork the repository and create a focused branch.
+2. Keep API keys and generated screenshots out of commits.
+3. Run frontend tests, lint, build, backend tests, and browser checks.
+4. Describe UI and provider behavior in the pull request.
+
+## License
+
+MIT License — use and modify this project freely.
+
+## References
+
+- [React](https://react.dev/) — frontend UI
+- [Vite](https://vite.dev/) — development and build tooling
+- [FastAPI](https://fastapi.tiangolo.com/) — backend framework
+- [Groq](https://console.groq.com/) — Groq and Whisper services
+- [Cartesia](https://cartesia.ai/) — expressive TTS and phoneme timing
 
 ---
 
-**Made with ❤️ as an experiment in AI-powered interactive characters**
-
-Questions? Check out the inline code comments in `backend/main.py` – it's extensively documented!
+<p align="center">Built to make digital conversations feel a little more human.</p>
